@@ -1,4 +1,5 @@
 # mode: vanilla | hide | replace. Empty message hides it.
+# message and death causes accept a list: a random line is picked each time.
 # Colors: &a, plus &#RRGGBB on 1.16+.
 # Placeholders everywhere: {player}, {displayname}, {world}, {online}, {max}.
 # PlaceholderAPI placeholders work if it is installed.
@@ -23,6 +24,11 @@ join:
   mode: replace
   message: "&e{player} &7зашёл на сервер"
 
+# First ever join. Remove this section to use join instead.
+first-join:
+  mode: replace
+  message: "&e{player} &7впервые на сервере!"
+
 quit:
   mode: replace
   message: "&e{player} &7вышел с сервера"
@@ -41,7 +47,9 @@ death:
   causes:
     player: "&c{player} &7был убит игроком &c{killer}"
     mob: "&c{player} &7был убит существом &c{killer}"
-    fall: "&c{player} &7разбился"
+    fall:
+      - "&c{player} &7разбился"
+      - "&c{player} &7забыл про гравитацию"
     fire: "&c{player} &7сгорел"
     fire_tick: "&c{player} &7сгорел"
     lava: "&c{player} &7сварился в лаве"

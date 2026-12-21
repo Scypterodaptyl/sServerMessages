@@ -3,22 +3,24 @@ package com.scypter.sservermessages;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Logger;
 
 public final class Settings {
 
     public static final class Rule {
         private final boolean vanilla;
-        private final String text;
+        private final List<String> texts;
 
-        private Rule(boolean vanilla, String text) {
+        private Rule(boolean vanilla, List<String> texts) {
             this.vanilla = vanilla;
-            this.text = text;
+            this.texts = texts;
         }
 
         public boolean isVanilla() {
@@ -26,18 +28,23 @@ public final class Settings {
         }
 
         public boolean isHidden() {
-            return !vanilla && text.isEmpty();
+            return !vanilla && texts.isEmpty();
         }
 
         public String getText() {
-            return text;
+            int size = texts.size();
+            if (size == 0) {
+                return "";
+            }
+            return texts.get(size == 1 ? 0 : ThreadLocalRandom.current().nextInt(size));
         }
     }
 
-    private static final Rule VANILLA = new Rule(true, "");
-    private static final Rule HIDDEN = new Rule(false, "");
+    private static final Rule VANILLA = new Rule(true, Collections.<String>emptyList());
+    private static final Rule HIDDEN = new Rule(false, Collections.<String>emptyList());
 
     private volatile Rule join = VANILLA;
+    private volatile Rule firstJoin;
     private volatile Rule quit = VANILLA;
     private volatile Rule kick = VANILLA;
     private volatile Rule death = VANILLA;
@@ -54,6 +61,8 @@ public final class Settings {
 
     public void load(FileConfiguration config, Logger log) {
         join = rule(config.getConfigurationSection("join"), "join", log);
+        ConfigurationSection firstJoinSection = config.getConfigurationSection("first-join");
+        firstJoin = firstJoinSection == null ? null : rule(firstJoinSection, "first-join", log);
         quit = rule(config.getConfigurationSection("quit"), "quit", log);
         kick = rule(config.getConfigurationSection("kick"), "kick", log);
         advancement = rule(config.getConfigurationSection("advancement"), "advancement", log);
@@ -69,7 +78,7 @@ public final class Settings {
                 for (String key : causeSection.getKeys(false)) {
                     Object raw = causeSection.get(key);
                     if (raw != null) {
-                        causes.put(key.toLowerCase(Locale.ROOT), text(String.valueOf(raw)));
+                        causes.put(key.toLowerCase(Locale.ROOT), text(raw));
                     }
                 }
             }
@@ -118,16 +127,28 @@ public final class Settings {
             return VANILLA;
         }
         Object raw = section.get("message");
-        return text(raw == null ? "" : String.valueOf(raw));
+        return text(raw);
     }
 
-    private static Rule text(String raw) {
-        String colored = Text.color(raw);
-        return colored.isEmpty() ? HIDDEN : new Rule(false, colored);
+    private static Rule text(Object raw) {
+        List<?> variants = raw instanceof List ? (List<?>) raw : Collections.singletonList(raw);
+        List<String> texts = new ArrayList<String>();
+        for (Object variant : variants) {
+            String colored = variant == null ? "" : Text.color(String.valueOf(variant));
+            if (!colored.isEmpty()) {
+                texts.add(colored);
+            }
+        }
+        return texts.isEmpty() ? HIDDEN : new Rule(false, Collections.unmodifiableList(texts));
     }
 
     public Rule getJoin() {
         return join;
+    }
+
+    public Rule getFirstJoin() {
+        Rule rule = firstJoin;
+        return rule != null ? rule : join;
     }
 
     public Rule getQuit() {
@@ -190,7 +211,7 @@ public final class Settings {
     }
 
     public String describe() {
-        return "вход " + mode(join) + ", выход " + mode(quit) + ", кик " + mode(kick)
+        return "вход " + mode(join) + ", первый вход " + mode(getFirstJoin()) + ", выход " + mode(quit) + ", кик " + mode(kick)
                 + ", смерть " + mode(death) + ", достижения " + mode(advancement)
                 + ", приветствие " + (welcome.isEmpty() ? "off" : "on");
     }

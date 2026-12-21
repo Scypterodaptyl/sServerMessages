@@ -10,6 +10,8 @@ One jar covers every server version from **1.8.8 to 26.x**.
 ## Features
 
 - Three modes per message: `vanilla`, `hide`, `replace`. An empty `message` also hides.
+- Separate message for a player's first ever join (`first-join`).
+- Random variants: give a list instead of a single text and one is picked each time.
 - Separate death texts per cause (fall, fire, mob, player...), with a general fallback.
 - Placeholders: `{player}` everywhere, `{killer}`/`{cause}` for deaths, `{reason}` for kicks,
   `{advancement}` for advancements.
@@ -23,7 +25,7 @@ One jar covers every server version from **1.8.8 to 26.x**.
 
 ## Installation
 
-1. Drop `sServerMessages-1.0.1.jar` into the server's `plugins` folder.
+1. Drop `sServerMessages-1.1.0.jar` into the server's `plugins` folder.
 2. Start the server once to generate `plugins/sServerMessages/config.yml`.
 3. Edit the config and run `/sservermessages reload`.
 
@@ -33,6 +35,10 @@ One jar covers every server version from **1.8.8 to 26.x**.
 join:
   mode: replace            # vanilla | hide | replace
   message: "&e{player} &7зашёл на сервер"
+
+first-join:
+  mode: replace
+  message: "&e{player} &7впервые на сервере!"
 
 quit:
   mode: replace
@@ -48,7 +54,9 @@ death:
   causes:
     player: "&c{player} &7был убит игроком &c{killer}"
     mob: "&c{player} &7был убит существом &c{killer}"
-    fall: "&c{player} &7разбился"
+    fall:                  # a list picks a random line
+      - "&c{player} &7разбился"
+      - "&c{player} &7забыл про гравитацию"
   names:
     fall: "падение"
 
@@ -61,10 +69,20 @@ advancement:
 
 | Message | Placeholders |
 | --- | --- |
-| join, quit | `{player}` |
-| kick | `{player}`, `{reason}` |
-| death | `{player}`, `{killer}`, `{cause}` |
-| advancement | `{player}`, `{advancement}` |
+| all messages, including `welcome` | `{player}`, `{displayname}`, `{world}`, `{online}`, `{max}` |
+| kick | also `{reason}` |
+| death | also `{killer}`, `{cause}` |
+| advancement | also `{advancement}` |
+
+### Random variants
+
+`message` in every section and each text in `death.causes` accept either a string or a list. With a list, a
+random line is used each time. Empty lines in a list are skipped, and an empty list hides the message.
+
+### First join
+
+`first-join` replaces `join` the first time a player ever joins the server, with the same modes. If the section
+is missing, as in configs created before 1.1.0, `join` is used.
 
 ### Deaths
 
